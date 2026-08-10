@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartPark AI - 100% Face Recognition Auto Gate</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Navigation Bar -->
+        <header class="navbar">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-face-smile-beam"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>SmartPark <span class="badge-ai">FACE AI 100%</span></h1>
+                    <p>Palang Parkir Otomatis Berbasis Face Recognition</p>
+                </div>
+            </div>
+
+            <nav class="nav-links">
+                <button class="nav-btn active" data-tab="gate-view">
+                    <i class="fa-solid fa-camera-retro"></i> Live Auto Gate Scanner
+                </button>
+                <button class="nav-btn" data-tab="register-view">
+                    <i class="fa-solid fa-user-plus"></i> Pendaftaran Wajah
+                </button>
+                <button class="nav-btn" data-tab="database-view">
+                    <i class="fa-solid fa-database"></i> Database Wajah & Logs
+                </button>
+            </nav>
+
+            <div class="status-widget">
+                <div class="parking-capacity">
+                    <div class="capacity-info">
+                        <span>Slot Terisi:</span>
+                        <strong id="occupied-slots">0</strong> / <span id="total-slots">20</span>
+                    </div>
+                    <div class="capacity-bar">
+                        <div class="capacity-fill" id="capacity-fill" style="width: 0%;"></div>
+                    </div>
+                </div>
+                <div class="live-clock" id="live-clock">00:00:00</div>
+            </div>
+        </header>
+
+        <!-- Main Content Views -->
+        <main class="content-area">
+            
+            <!-- VIEW 1: FACE RECOGNITION LIVE GATE TERMINAL -->
+            <section id="gate-view" class="view-panel active">
+                <div class="gate-grid">
+                    <!-- Left: Realtime Camera Face Scanner -->
+                    <div class="panel-card terminal-card">
+                        <div class="panel-header">
+                            <h2><i class="fa-solid fa-expand"></i> Live Face Recognition Engine</h2>
+                            <div class="gate-mode-selector">
+                                <button class="mode-btn active" id="mode-entry"><i class="fa-solid fa-right-to-bracket"></i> GATE MASUK</button>
+                                <button class="mode-btn" id="mode-exit"><i class="fa-solid fa-right-from-bracket"></i> GATE KELUAR</button>
+                            </div>
+                        </div>
+
+                        <!-- Camera Box with Face Recognition HUD -->
+                        <div class="camera-wrapper">
+                            <video id="webcam-feed" autoplay playsinline muted></video>
+                            <canvas id="face-canvas"></canvas>
+                            
+                            <!-- Laser Scanning Line -->
+                            <div class="scan-line" id="scan-line"></div>
+
+                            <!-- Target HUD Frame -->
+                            <div class="hud-overlay">
+                                <div class="hud-corner top-left"></div>
+                                <div class="hud-corner top-right"></div>
+                                <div class="hud-corner bottom-left"></div>
+                                <div class="hud-corner bottom-right"></div>
+                                <div class="hud-tag" id="hud-status">MENCARI WAJAH DEPAN KAMERA...</div>
+                            </div>
+
+                            <!-- Camera Fallback / Photo Testing Simulation -->
+                            <div class="camera-fallback" id="camera-fallback">
+                                <i class="fa-solid fa-video-slash"></i>
+                                <p>Webcam Tidak Terdeteksi / Izin Kamera Ditolak</p>
+                                <p class="sub-text">Pilih sample foto di bawah untuk menguji Face Recognition:</p>
+                                <div class="sim-photo-buttons" id="sim-photo-buttons">
+                                    <!-- Dynamic photo sample buttons -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Face AI Match Gauge & Detected Specs -->
+                        <div class="scan-metrics-grid">
+                            <div class="metric-box highlight">
+                                <div class="metric-label"><i class="fa-solid fa-face-circle-check"></i> Status AI Match</div>
+                                <div class="metric-value" id="metric-face">Scanning...</div>
+                            </div>
+                            <div class="metric-box">
+                                <div class="metric-label"><i class="fa-solid fa-user-check"></i> Nama Pengendara</div>
+                                <div class="metric-value" id="metric-name">-</div>
+                            </div>
+                            <div class="metric-box">
+                                <div class="metric-label"><i class="fa-solid fa-id-card"></i> NIK Terdaftar</div>
+                                <div class="metric-value" id="metric-nik">-</div>
+                            </div>
+                            <div class="metric-box">
+                                <div class="metric-label"><i class="fa-solid fa-car"></i> Plat Kendaraan</div>
+                                <div class="metric-value" id="metric-plate">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Barrier Gate Controller & Face Simulation Bar -->
+                    <div class="panel-card gate-control-card">
+                        <div class="panel-header">
+                            <h2><i class="fa-solid fa-torii-gate"></i> Palang Parkir Otomatis</h2>
+                            <span class="pulse-indicator" id="system-pulse"><i class="fa-solid fa-circle"></i> AI ACTIVE</span>
+                        </div>
+
+                        <!-- 3D Barrier Arm Visualizer -->
+                        <div class="gate-visualizer-container">
+                            <div class="barrier-housing">
+                                <div class="housing-light" id="housing-light"></div>
+                                <div class="housing-body">
+                                    <div class="barrier-arm-pivot">
+                                        <div class="barrier-arm" id="barrier-arm">
+                                            <div class="stripe red"></div>
+                                            <div class="stripe white"></div>
+                                            <div class="stripe red"></div>
+                                            <div class="stripe white"></div>
+                                            <div class="stripe red"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="road-display">
+                                <div class="road-line"></div>
+                                <div class="vehicle-presence" id="vehicle-presence">
+                                    <i class="fa-solid fa-car-side"></i>
+                                </div>
+                            </div>
+                            <div class="gate-status-text" id="gate-status-text">PALANG TERTUTUP</div>
+                        </div>
+
+                        <!-- Quick Face Trigger / Test Options -->
+                        <div class="tap-simulation-area">
+                            <h3><i class="fa-solid fa-id-badge"></i> Simulasi Deteksi Wajah Member</h3>
+                            <p class="section-desc">Klik member di bawah untuk menyimulasikan wajahnya di depan kamera:</p>
+                            
+                            <div class="card-picker-list" id="quick-face-list">
+                                <!-- Members injected dynamically -->
+                            </div>
+
+                            <div class="manual-tap-group">
+                                <button class="btn btn-primary btn-block" id="btn-force-scan">
+                                    <i class="fa-solid fa-bolt"></i> SCAN WAJAH SEKARANG [Spasi]
+                                </button>
+                                <small style="margin-top: 6px; display: block; text-align: center;"><i class="fa-solid fa-keyboard"></i> Tekan tombol <strong>[SPASI]</strong> untuk memicu Scan Wajah.</small>
+                            </div>
+                        </div>
+
+                        <!-- Notification Alert Box -->
+                        <div class="alert-box idle" id="gate-alert-box">
+                            <i class="fa-solid fa-circle-info" id="alert-icon"></i>
+                            <div class="alert-content">
+                                <h4 id="alert-title">Kamera Siap Mendeteksi</h4>
+                                <p id="alert-message">Posisikan wajah Anda tegak lurus mengarah ke webcam.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 2: FACE REGISTRATION FORM -->
+            <section id="register-view" class="view-panel">
+                <div class="registration-grid">
+                    <div class="panel-card form-card">
+                        <div class="panel-header">
+                            <h2><i class="fa-solid fa-user-gear"></i> Form Pendaftaran Wajah Member</h2>
+                            <p>Ekstraksi sampel wajah ke database acuan AI</p>
+                        </div>
+
+                        <form id="member-register-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="reg-fullname"><i class="fa-solid fa-user"></i> Nama Lengkap</label>
+                                    <input type="text" id="reg-fullname" placeholder="Contoh: Budi Santoso" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="reg-nik"><i class="fa-solid fa-id-card"></i> Nomor NIK (KTP)</label>
+                                    <input type="text" id="reg-nik" placeholder="Contoh: 3171012345670001" required maxlength="16">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="reg-plate"><i class="fa-solid fa-car-rear"></i> Nomor Plat Kendaraan</label>
+                                    <input type="text" id="reg-plate" placeholder="Contoh: B 1234 ABC" required style="text-transform: uppercase;">
+                                </div>
+                                <div class="form-group">
+                                    <label for="reg-card-uid"><i class="fa-solid fa-fingerprint"></i> ID Kode Wajah (Auto)</label>
+                                    <input type="text" id="reg-card-uid" placeholder="Auto-generated Face ID" readonly style="background: rgba(255,255,255,0.05); color: var(--primary-cyan);">
+                                </div>
+                            </div>
+
+                            <!-- Photo Enrollment Area -->
+                            <div class="form-group">
+                                <label><i class="fa-solid fa-camera"></i> Ambil / Upload Foto Wajah Acuan</label>
+                                <div class="photo-enrollment-box">
+                                    <div class="preview-box">
+                                        <img id="reg-photo-preview" src="https://api.dicebear.com/7.x/bottts/svg?seed=smartpark" alt="Preview Foto">
+                                        <canvas id="reg-snapshot-canvas" style="display:none;"></canvas>
+                                    </div>
+                                    <div class="enrollment-controls">
+                                        <button type="button" class="btn btn-primary" id="btn-snap-webcam">
+                                            <i class="fa-solid fa-aperture"></i> Tangkap dari WebCam
+                                        </button>
+                                        <label class="btn btn-secondary file-label">
+                                            <i class="fa-solid fa-upload"></i> Upload Foto Latar
+                                            <input type="file" id="reg-file-input" accept="image/*" style="display:none;">
+                                        </label>
+                                        <button type="button" class="btn btn-outline" id="btn-preset-avatar">
+                                            <i class="fa-solid fa-wand-magic-sparkles"></i> Gunakan Sample AI Wajah
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="reset" class="btn btn-secondary">Reset Form</button>
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fa-solid fa-floppy-disk"></i> Simpan Pendaftaran Wajah
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Side Info & Sample Injector -->
+                    <div class="panel-card side-info-card">
+                        <div class="panel-header">
+                            <h3><i class="fa-solid fa-brain"></i> Cara Kerja Face AI Auto-Gate</h3>
+                        </div>
+                        <div class="info-body">
+                            <p>Sistem parkir ini beroperasi 100% menggunakan <strong>Face Recognition</strong>:</p>
+                            <ul class="feature-checklist">
+                                <li><i class="fa-solid fa-check-circle"></i> <strong>Pendeteksian Wajah Real-time:</strong> Kamera memindai posisi & struktur fitur wajah secara otomatis.</li>
+                                <li><i class="fa-solid fa-check-circle"></i> <strong>Ekstraksi Matriks Fitur:</strong> Mengubah proporsi mata, hidung, & bibir menjadi skalar vektor.</li>
+                                <li><i class="fa-solid fa-check-circle"></i> <strong>Pencocokan Otomatis:</strong> Jika kecocokan $\ge 75\%$, palang parkir terbuka secara otomatis!</li>
+                            </ul>
+
+                            <div class="quick-seed-box">
+                                <h4><i class="fa-solid fa-bolt"></i> Isi Data Sampel Wajah Member</h4>
+                                <p>Klik tombol di bawah untuk memasukkan 3 sampel member dengan foto wajah acuan untuk uji coba langsung.</p>
+                                <button class="btn btn-accent btn-block" id="btn-seed-data">
+                                    <i class="fa-solid fa-database"></i> Inject 3 Data Wajah Sampel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 3: DATABASE & LOGS -->
+            <section id="database-view" class="view-panel">
+                <div class="database-container">
+                    
+                    <!-- Member List Table -->
+                    <div class="panel-card db-card">
+                        <div class="panel-header">
+                            <h2><i class="fa-solid fa-users-viewfinder"></i> Database Wajah Terdaftar</h2>
+                            <div class="header-actions">
+                                <input type="text" id="search-member" placeholder="Cari Nama / NIK / Plat..." class="table-search">
+                                <button class="btn btn-danger btn-sm" id="btn-clear-members">
+                                    <i class="fa-solid fa-trash"></i> Hapus Semua Data Wajah
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="custom-table" id="table-members">
+                                <thead>
+                                    <tr>
+                                        <th>Foto Acuan Wajah</th>
+                                        <th>Nama Member</th>
+                                        <th>NIK</th>
+                                        <th>Plat Nomor</th>
+                                        <th>ID Fitur Wajah</th>
+                                        <th>Tgl Daftar</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Rows added via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Parking History Logs Table -->
+                    <div class="panel-card db-card margin-top">
+                        <div class="panel-header">
+                            <h2><i class="fa-solid fa-clock-rotate-left"></i> Log Aktivitas Auto Gate</h2>
+                            <div class="header-actions">
+                                <button class="btn btn-secondary btn-sm" id="btn-export-csv">
+                                    <i class="fa-solid fa-file-csv"></i> Export CSV
+                                </button>
+                                <button class="btn btn-danger btn-sm" id="btn-clear-logs">
+                                    <i class="fa-solid fa-trash"></i> Bersihkan Log
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="custom-table" id="table-logs">
+                                <thead>
+                                    <tr>
+                                        <th>Waktu</th>
+                                        <th>Gate Mode</th>
+                                        <th>Wajah Hasil Scan</th>
+                                        <th>Identitas Member & NIK</th>
+                                        <th>Plat Nomor</th>
+                                        <th>Match % AI</th>
+                                        <th>Palang</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Rows added via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Footer Bar -->
+        <footer class="footer">
+            <div class="footer-left">
+                <span>SmartPark AI Auto-Gate &bull; 100% Pure Face Recognition System</span>
+            </div>
+            <div class="footer-right">
+                <span><i class="fa-solid fa-code"></i> Eskul Coding Project &bull; Status Vercel: <strong>Ready 100%</strong></span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
